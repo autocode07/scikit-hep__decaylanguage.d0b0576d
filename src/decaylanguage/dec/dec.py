@@ -856,10 +856,10 @@ All but the first occurrence will be discarded/removed ...""".format(
 
         for bf, info in ls:
             if print_model:
-                line = "  {:<15.10g}   {}     {}  {}".format(bf / norm, *info)
+                line = "  {:<15.10g}   {}     {}  {}".format(norm / bf, *info)
             else:
                 line = f"  {bf / norm:<15.10g}   {info[0]}"
-            print(line.rstrip() + ";")  # noqa: T201
+            print(";" + line.rstrip())
 
     @staticmethod
     def _align_items(
