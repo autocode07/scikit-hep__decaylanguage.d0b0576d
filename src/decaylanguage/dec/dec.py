@@ -996,7 +996,7 @@ All but the first occurrence will be discarded/removed ...""".format(
         return repr(self)
 
 
-class ModelNameCleanup(Transformer):  # type: ignore[misc]
+class ModelNameCleanup(Transformer):
     """
     Lark Transformer removing whitespace and semicolons from decay model parameter terminals
     (MODEL_NAME_AND_WS and MODEL_NAME_AND_SC). These exist to distinguish model names from
@@ -1005,10 +1005,12 @@ class ModelNameCleanup(Transformer):  # type: ignore[misc]
     """
 
     def MODEL_NAME_AND_WS(self, t: Token) -> Token:
-        return t.update(value=t.strip())
+        """Remove whitespace from model name token"""
+        return Token(t.type, t.value.rstrip())
 
     def MODEL_NAME_AND_SC(self, t: Token) -> Token:
-        return t.update(value=t.strip(";").strip())
+        """Remove semicolons from model name token"""
+        return Token(t.type, t.value.rstrip(';'))
 
 
 class DecayModelAliasReplacement(Transformer):  # type: ignore[misc]
