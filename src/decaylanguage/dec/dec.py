@@ -591,17 +591,16 @@ Skipping creation of these charge-conjugate decay trees.""".format(
         # taking care of charge conjugate decays defined via aliases,
         # passing them as charge conjugates to be processed manually.
         def _is_not_self_conj(t: Tree) -> bool:
+            """TODO: Implement this function"""
+            mother_name = get_decay_mother_name(t)
+    
             try:
-                mname = t.children[0].children[0].value
-                if Particle.from_evtgen_name(mname).is_self_conjugate:
-                    msg = """Found 'CDecay' statement for self-conjugate particle {}. This is a bug!
-Skipping creation of charge-conjugate decay Tree.""".format(
-                        mname
-                    )
-                    warnings.warn(msg, stacklevel=2)
-                    return False
-                return True
+                particle = Particle.from_evtgen_name(mother_name)
+                # A particle is self-conjugate if it's the same as its antiparticle
+                return particle != particle.anti()
             except Exception:
+                # If we can't find the particle, assume it's not self-conjugate
+                # to be safe and allow charge conjugate replacement
                 return True
 
         for t in cdecays:
