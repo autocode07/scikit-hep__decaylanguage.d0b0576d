@@ -1032,12 +1032,11 @@ class DecayModelAliasReplacement(Transformer):  # type: ignore[misc]
         super().__init__()
         self.define_defs = model_alias_defs or {}
 
-    def _replacement(self, t: Token) -> Token:
-        if t.value not in self.define_defs:
-            raise ValueError(
-                f"ModelAlias {t.value} is not defined. Please define this ModelAlias in the decayfile."
-            )
-        return self.define_defs[t.value]
+    def _replacement(self, t: Token) -> Token | list[Token | Tree]:
+        """Replace model alias with actual model definition if found, otherwise return original token."""
+        if t.value in self.define_defs:
+            return self.define_defs[t.value]
+        return t
 
     def model(self, treelist: list[Tree]) -> Tree:
         """
