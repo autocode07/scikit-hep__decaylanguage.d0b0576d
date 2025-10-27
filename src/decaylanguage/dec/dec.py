@@ -1168,15 +1168,6 @@ def find_charge_conjugate_match(
     The name `ChargeConj(pname)` is returned if all matching "routes" fail,
     see `charge_conjugate_name(...) function.`
     """
-    # Check the list of particle-antiparticle matches provided ;-)
-    if dict_cc_names:
-        match = dict_cc_names.get(pname)
-        if match is not None:
-            return match
-        # Yes, both 'ChargeConj P CCP' and 'ChargeConj CCP P' are relevant
-        for p, ccp in dict_cc_names.items():
-            if ccp == pname:
-                return p
 
     return charge_conjugate_name(pname)
 
