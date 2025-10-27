@@ -1011,7 +1011,7 @@ class ModelNameCleanup(Transformer):  # type: ignore[misc]
         return t.update(value=t.strip(";").strip())
 
 
-class DecayModelAliasReplacement(Transformer):  # type: ignore[misc]
+class DecayModelAliasReplacement(Transformer):
     """
     Lark Transformer implementing the replacement of decay model aliases
     with the model provided in 'ModelAlias' statements.
@@ -1028,30 +1028,55 @@ class DecayModelAliasReplacement(Transformer):  # type: ignore[misc]
 
     """
 
-    def __init__(self, model_alias_defs: dict[str, Any] | None = None) -> None:
-        super().__init__()
-        self.define_defs = model_alias_defs or {}
+    def __init__(self, model_alias_defs: (dict[str, Any] | None)=None) ->None:
+        """Initialize with model alias definitions"""
+        self.model_alias_defs = model_alias_defs or {}
 
-    def _replacement(self, t: Token) -> Token:
-        if t.value not in self.define_defs:
-            raise ValueError(
-                f"ModelAlias {t.value} is not defined. Please define this ModelAlias in the decayfile."
-            )
-        return self.define_defs[t.value]
+    def _replacement(self, t: Token) ->Token:
+        """Replace token if it matches a model alias, otherwise return unchanged"""
+        if t.value in self.model_alias_defs:
+            # Return the first element (model name) if this is an alias
+            alias_def = self.model_alias_defs[t.value]
+            if alias_def:
+                return t.update(value=alias_def[0].value if hasattr(alias_def[0], 'value') else str(alias_def[0]))
+        return t
 
-    def model(self, treelist: list[Tree]) -> Tree:
+    def model(self, treelist: list[Tree]) ->Tree:
         """
         Method for the rule (here, a replacement) we wish to implement.
         Must happen on model level to replace a Lark Token with a Lark Tree.
         Doesn't do anything if no model_label is found.
         """
-        if isinstance(treelist[0], Tree):
-            assert (
-                treelist[0].data == "model_label"
-            ), f"Instead of a subtree of type 'model_label' one of type {treelist[0].data} has been passed."
-            return Tree("model", self._replacement(treelist[0].children[0]))
-
-        return Tree("model", treelist)
+        # Create a new model tree
+        model_tree = Tree('model', treelist)
+        
+        # Check if the first child is a token that could be a model alias
+        if treelist and hasattr(treelist[0], 'value'):
+            model_name_token = treelist[0]
+            
+            # Check if this token value is in our model alias definitions
+            if model_name_token.value in self.model_alias_defs:
+                alias_def = self.model_alias_defs[model_name_token.value]
+                
+                # Replace with the expanded alias definition
+                new_children = []
+                for item in alias_def:
+                    if hasattr(item, 'value'):
+                        new_children.append(item)
+                    else:
+                        # Convert to Token if it's a raw value
+                        new_children.append(Token('MODEL_NAME', str(item)))
+                
+                # If we have model options (more than just the model name), 
+                # create a model_options tree for the additional parameters
+                if len(alias_def) > 1:
+                    model_name = new_children[0]
+                    model_options = Tree('model_options', new_children[1:])
+                    model_tree = Tree('model', [model_name, model_options])
+                else:
+                    model_tree = Tree('model', new_children)
+        
+        return model_tree
 
 
 class DecayModelParamValueReplacement(Visitor):  # type: ignore[misc]
